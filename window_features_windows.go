@@ -63,6 +63,7 @@ var (
 	procIsWindowVisible            = user32.NewProc("IsWindowVisible")
 	procGetWindow                  = user32.NewProc("GetWindow")
 	procGetShellWindow             = user32.NewProc("GetShellWindow")
+	procGetDesktopWindow           = user32.NewProc("GetDesktopWindow")
 	procPeekMessageW               = user32.NewProc("PeekMessageW")
 	procAttachThreadInput          = user32.NewProc("AttachThreadInput")
 	procBringWindowToTop           = user32.NewProc("BringWindowToTop")
@@ -312,6 +313,27 @@ func isGlobalWindowCommand(command string) bool {
 	}
 }
 
+func canMinimizeWindow(hwnd windows.Handle) bool {
+	if hwnd == 0 {
+		return false
+	}
+	if valid, _, _ := procIsWindow.Call(uintptr(hwnd)); valid == 0 {
+		return false
+	}
+	desktop, _, _ := procGetDesktopWindow.Call()
+	shell, _, _ := procGetShellWindow.Call()
+	if uintptr(hwnd) == desktop || uintptr(hwnd) == shell {
+		return false
+	}
+	// 桌面图标、壁纸宿主和主副屏任务栏都有独立的非空窗口句柄。
+	switch windowClassName(hwnd) {
+	case "Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd":
+		return false
+	default:
+		return true
+	}
+}
+
 func rememberMinimizedWindow(hwnd windows.Handle) {
 	if hwnd == 0 {
 		return
@@ -343,8 +365,7 @@ func restoreLastMinimizedWindow() error {
 		minimizedWindows = minimizedWindows[:index]
 		minimizedWindowsMu.Unlock()
 
-		valid, _, _ := procIsWindow.Call(uintptr(hwnd))
-		if valid == 0 {
+		if !canMinimizeWindow(hwnd) {
 			continue
 		}
 		iconic, _, _ := procIsIconic.Call(uintptr(hwnd))
@@ -546,6 +567,9 @@ func executeWindowActionForWindow(action Action, hwnd windows.Handle) error {
 			return fmt.Errorf("终止目标进程失败: %w", err)
 		}
 	case "minimize":
+		if !canMinimizeWindow(hwnd) {
+			return nil
+		}
 		rememberMinimizedWindow(hwnd)
 		procShowWindow.Call(uintptr(hwnd), swMinimize)
 	case "maximize":
