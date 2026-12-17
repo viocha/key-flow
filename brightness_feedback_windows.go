@@ -92,8 +92,8 @@ func showBrightnessFeedback(percent int, pt point) {
 	if scale <= 0 {
 		scale = 1
 	}
-	width := scaleGestureOverlay(192, scale)
-	height := scaleGestureOverlay(52, scale)
+	width := scaleGestureOverlay(gestureOverlayLabelWidth, scale)
+	height := scaleGestureOverlay(gestureOverlayLabelHeight, scale)
 	bottomOffset := scaleGestureOverlay(72, scale)
 	box := rect{
 		Left:   monitor.Left + (monitor.Right-monitor.Left-width)/2,
@@ -177,6 +177,5 @@ func paintBrightnessFeedback(hwnd uintptr) {
 	brush, _, _ := procGestureOverlayCreateSolidBrush.Call(gestureOverlayColorKey)
 	procGestureOverlayFillRect.Call(hdc, uintptr(unsafe.Pointer(&client)), brush)
 	procGestureOverlayDeleteObject.Call(brush)
-	area := rect{Right: width, Bottom: height + scaleGestureOverlay(72, scale)}
-	drawGestureOverlayLabel(hdc, area, label, scale)
+	drawGestureOverlayLabelInRect(hdc, client, label, scale)
 }

@@ -49,6 +49,8 @@ const (
 	gestureOverlayLabelBg     = 0x00272422 // RGB(34, 36, 39)
 	gestureOverlayLabelBorder = 0x005C5246 // RGB(70, 82, 92)
 	gestureOverlayLabelText   = 0x00FFFFFF
+	gestureOverlayLabelWidth  = 168
+	gestureOverlayLabelHeight = 52
 )
 
 var (
@@ -865,8 +867,8 @@ func gestureOverlayMeasureLabelRect(
 	}
 
 	// 固定提示区域：动作名称变化时只更新文本，不再跟随文本长度改变尺寸。
-	width := scaleGestureOverlay(168, dpiScale)
-	height := scaleGestureOverlay(52, dpiScale)
+	width := scaleGestureOverlay(gestureOverlayLabelWidth, dpiScale)
+	height := scaleGestureOverlay(gestureOverlayLabelHeight, dpiScale)
 	maxWidth := area.Right - area.Left - scaleGestureOverlay(24, dpiScale)
 	if width > maxWidth {
 		width = maxWidth
@@ -893,7 +895,10 @@ func drawGestureOverlayLabel(
 	label string,
 	dpiScale float64,
 ) rect {
-	box := gestureOverlayMeasureLabelRect(hdc, area, label, dpiScale)
+	return drawGestureOverlayLabelInRect(hdc, gestureOverlayMeasureLabelRect(hdc, area, label, dpiScale), label, dpiScale)
+}
+
+func drawGestureOverlayLabelInRect(hdc uintptr, box rect, label string, dpiScale float64) rect {
 	if overlayRectEmpty(box) {
 		return rect{}
 	}
