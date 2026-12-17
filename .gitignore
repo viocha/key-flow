@@ -1,5 +1,7 @@
 .task
 bin
 frontend/dist
+frontend/bindings/
 frontend/node_modules
+/wails_windows_*.syso
 build/windows/nsis/MicrosoftEdgeWebview2Setup.exe
